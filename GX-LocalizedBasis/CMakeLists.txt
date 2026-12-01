@@ -54,7 +54,7 @@ target_link_libraries(LibGXLBasis GXCommon LibGXMiniMax ${LAPACK_LIBRARIES} ${BL
 # Install library
 # Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in top-level CMake
 install(TARGETS LibGXLBasis
-        EXPORT greenXTargets
+        ${GX_INSTALL_EXPORT}
         ARCHIVE DESTINATION lib
         LIBRARY DESTINATION lib
 )
@@ -63,6 +63,12 @@ install(TARGETS LibGXLBasis
 # Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in top-level CMake
 install(DIRECTORY ${CMAKE_Fortran_MODULE_DIRECTORY}
         DESTINATION ${CMAKE_INSTALL_Fortran_MODULES}/LocalizedBasis)
+
+# Internal library: BLAS/LAPACK are only resolved by the parent project,
+# so no test executables are built here
+if(${ENABLE_GREENX_INTERNAL})
+  return()
+endif()
 
 # -----------------------------------------------
 # Application Testing Set-Up

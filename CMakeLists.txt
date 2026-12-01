@@ -14,20 +14,33 @@ project(greenX
   HOMEPAGE_URL "https://nomad-coe.github.io/greenX/"
 )
 
-# Set C++ standard
-set(CMAKE_CXX_STANDARD 17)
-
 # Set folder structure for build directory
 set(CMAKE_Fortran_BIN_DIRECTORY ${PROJECT_BINARY_DIR}/bin)
 set(CMAKE_Fortran_LIB_DIRECTORY ${PROJECT_BINARY_DIR}/lib)
 set(CMAKE_Fortran_MODULE_DIRECTORY ${PROJECT_BINARY_DIR}/modules)
 
-# Set installation location
-if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-  set(default_install_prefix "${PROJECT_SOURCE_DIR}/install")
-  set(CMAKE_INSTALL_PREFIX ${default_install_prefix}
-    CACHE STRING "Choose the installation directory. Default location is ${default_install_prefix}"
-    FORCE)
+# Compile GreenX as an internal library of a parent project (e.g. FHI-aims).
+# In this mode GreenX:
+#  - does NOT call find_package(BLAS/LAPACK): the BLAS/LAPACK symbols are left
+#    unresolved in the GreenX libraries and are resolved when the parent project
+#    links its final executable against its own linear algebra libraries,
+#  - does not build its test/utility executables (they would need BLAS/LAPACK),
+#  - does not modify the parent's install prefix, build type or compiler flags,
+#  - does not export the greenXTargets CMake package.
+option(ENABLE_GREENX_INTERNAL "Enable GreenX compilation as internal library" OFF)
+
+if(${ENABLE_GREENX_INTERNAL})
+  # Targets are installed by the parent project (no greenXTargets export)
+  set(GX_INSTALL_EXPORT "")
+else()
+  set(GX_INSTALL_EXPORT EXPORT greenXTargets)
+  # Set installation location
+  if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set(default_install_prefix "${PROJECT_SOURCE_DIR}/install")
+    set(CMAKE_INSTALL_PREFIX ${default_install_prefix}
+      CACHE STRING "Choose the installation directory. Default location is ${default_install_prefix}"
+      FORCE)
+  endif()
 endif()
 
 # Define GNU standard installation directories
@@ -43,23 +56,32 @@ endif()
 # CMake module directory
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake" ${CMAKE_MODULE_PATH})
 
-# Defines build type
-include(cmake/StandardProjectSettings.cmake)
+if(NOT ${ENABLE_GREENX_INTERNAL})
+  # Defines build type
+  include(cmake/StandardProjectSettings.cmake)
 
-# Compiler flags
-include(cmake/CompilerFlags.cmake)
+  # Compiler flags
+  include(cmake/CompilerFlags.cmake)
 
-# Compiler warnings
-include(cmake/CompilerWarnings.cmake)
+  # Compiler warnings
+  include(cmake/CompilerWarnings.cmake)
+endif()
 
 # Allows CMake to compile external projects and submodules.
 include(ExternalProject)
 
 # External libraries
-# Note, for Blas and Lapack, this is also able to find vendor-specific versions:
-# https://cmake.org/cmake/help/v3.15/module/FindBLAS.html
-find_package(BLAS REQUIRED)
-find_package(LAPACK REQUIRED)
+if(${ENABLE_GREENX_INTERNAL})
+  # BLAS/LAPACK are provided by the parent project at link time
+  message(STATUS "GreenX internal library: skipping find_package(BLAS/LAPACK)")
+  set(BLAS_LIBRARIES "")
+  set(LAPACK_LIBRARIES "")
+else()
+  # Note, for Blas and Lapack, this is also able to find vendor-specific versions:
+  # https://cmake.org/cmake/help/v3.15/module/FindBLAS.html
+  find_package(BLAS REQUIRED)
+  find_package(LAPACK REQUIRED)
+endif()
 
 option(ENABLE_GREENX_CTEST "Enable GreenX CTest" ON)
 if (${ENABLE_GREENX_CTEST})
@@ -95,6 +117,9 @@ if (${AC_COMPONENT})
    # Optional multiple precision arithmetic
    option(ENABLE_GNU_GMP "Enable the GNU GMP library for multiple precision arithmetic" ON)
    if (${ENABLE_GNU_GMP})
+      # Set C++ 17 standard for GMP
+      set(CMAKE_CXX_STANDARD 17)
+      # Find GMP
       find_package(GMPXX)
    endif()
    add_subdirectory(GX-AnalyticContinuation)
@@ -176,12 +201,9 @@ if (${ENABLE_GREENX_DOCS})
   add_custom_target(docs COMMAND ${DOXYGEN} ${PROJECT_SOURCE_DIR}/Doxyfile)
 endif ()
 
-# Set installation location
-if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
-  set(default_install_prefix "${PROJECT_SOURCE_DIR}/install")
-  set(CMAKE_INSTALL_PREFIX ${default_install_prefix}
-    CACHE STRING "Choose the installation directory. Default location is ${default_install_prefix}"
-    FORCE)
+# The CMake package (greenXConfig.cmake) is only exported for standalone builds
+if(${ENABLE_GREENX_INTERNAL})
+  return()
 endif()
 
 install(

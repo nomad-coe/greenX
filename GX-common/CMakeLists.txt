@@ -32,7 +32,7 @@ target_sources(GXCommon PRIVATE
 # Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in the top-level
 # CMakeLists.txt
 install(TARGETS GXCommon
-    EXPORT greenXTargets
+    ${GX_INSTALL_EXPORT}
     ARCHIVE DESTINATION lib
     LIBRARY DESTINATION lib
 )

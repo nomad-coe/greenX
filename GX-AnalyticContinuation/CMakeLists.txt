@@ -38,12 +38,16 @@ endif()
 # -----------------------------------------------
 # Install library
 # Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in top-level CMake
-install(TARGETS LibGXAC EXPORT greenXTargets ARCHIVE DESTINATION lib LIBRARY DESTINATION lib)
+install(TARGETS LibGXAC ${GX_INSTALL_EXPORT} ARCHIVE DESTINATION lib LIBRARY DESTINATION lib)
 
 # Install modules
 # Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in top-level CMake
 install(DIRECTORY ${CMAKE_Fortran_MODULE_DIRECTORY}  DESTINATION ${CMAKE_INSTALL_Fortran_MODULES}/AnalyticContinuation)
 
+# Internal library: no test executables are built
+if(${ENABLE_GREENX_INTERNAL})
+  return()
+endif()
 
 
 # -----------------------------------------------
