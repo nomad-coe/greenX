@@ -26,7 +26,7 @@ jobs:
 
       - uses: actions/setup-python@v1
         with:
-          python-version: '3.10.20'
+          python-version: '3.15.2'
 
       - name: Install Cmake
         run: pip3 install cmake
