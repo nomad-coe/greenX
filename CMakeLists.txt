@@ -21,12 +21,20 @@ set(CMAKE_Fortran_MODULE_DIRECTORY ${PROJECT_BINARY_DIR}/modules)
 
 # Compile GreenX as an internal library of a parent project (e.g. FHI-aims).
 # In this mode GreenX:
-#  - does NOT call find_package(BLAS/LAPACK): the BLAS/LAPACK symbols are left
-#    unresolved in the GreenX libraries and are resolved when the parent project
-#    links its final executable against its own linear algebra libraries,
-#  - does not build its test/utility executables (they would need BLAS/LAPACK),
-#  - does not modify the parent's install prefix, build type or compiler flags,
+#  - does NOT call find_package(BLAS/LAPACK). Instead:
+#     * If the parent sets GREENX_LINALG_LIBRARIES before add_subdirectory(),
+#       the GreenX libraries are linked against it. It is a list of library
+#       names, full paths or targets, in link order.
+#     * If the parent does not set it, the BLAS/LAPACK symbols are left
+#       unresolved, and the parent resolves them when it links its final
+#       executable.
+#     * Leaving it unset is fine for static GreenX libraries. Shared ones
+#       need GREENX_LINALG_LIBRARIES so that they record which BLAS/LAPACK
+#       they depend on.
+#  - does not build its test/utility executables (they would need BLAS/LAPACK).
+#  - does not modify the parent's install prefix, build type or compiler flags.
 #  - does not export the greenXTargets CMake package.
+
 option(ENABLE_GREENX_INTERNAL "Enable GreenX compilation as internal library" OFF)
 
 if(${ENABLE_GREENX_INTERNAL})
@@ -72,10 +80,17 @@ include(ExternalProject)
 
 # External libraries
 if(${ENABLE_GREENX_INTERNAL})
-  # BLAS/LAPACK are provided by the parent project at link time
-  message(STATUS "GreenX internal library: skipping find_package(BLAS/LAPACK)")
+  # BLAS/LAPACK come from the parent project. A normal variable, not a cache
+  # entry, so that only a parent setting it has any effect.
+  if(GREENX_LINALG_LIBRARIES)
+    message(STATUS "GreenX internal library: linking BLAS/LAPACK from "
+                   "GREENX_LINALG_LIBRARIES: ${GREENX_LINALG_LIBRARIES}")
+  else()
+    message(STATUS "GreenX internal library: BLAS/LAPACK left to the parent's "
+                   "final link")
+  endif()
   set(BLAS_LIBRARIES "")
-  set(LAPACK_LIBRARIES "")
+  set(LAPACK_LIBRARIES "${GREENX_LINALG_LIBRARIES}")
 else()
   # Note, for Blas and Lapack, this is also able to find vendor-specific versions:
   # https://cmake.org/cmake/help/v3.15/module/FindBLAS.html
