@@ -47,6 +47,28 @@ target_link_libraries(LibGXMiniMax GXCommon ${LAPACK_LIBRARIES} ${BLAS_LIBRARIES
 
 
 # -----------------------------------------------
+# Library Installation
+# -----------------------------------------------
+# Install library
+# Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in top-level CMake
+install(TARGETS LibGXMiniMax
+        ${GX_INSTALL_EXPORT}
+        ARCHIVE DESTINATION lib
+        LIBRARY DESTINATION lib
+)
+
+# Install modules
+# Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in top-level CMake
+install(DIRECTORY ${CMAKE_Fortran_MODULE_DIRECTORY}
+        DESTINATION ${CMAKE_INSTALL_Fortran_MODULES}/TimeFrequency)
+
+# Internal library: BLAS/LAPACK are only resolved by the parent project,
+# so no executables (utility or tests) are built here
+if(${ENABLE_GREENX_INTERNAL})
+  return()
+endif()
+
+# -----------------------------------------------
 # Build utility program for grid tabulation
 # -----------------------------------------------
 add_executable(GXTabulateGrids)
@@ -67,22 +89,6 @@ target_link_libraries(GXTabulateGrids
         GXCommon
         LibGXMiniMax
         )
-
-# -----------------------------------------------
-# Library Installation
-# -----------------------------------------------
-# Install library
-# Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in top-level CMake
-install(TARGETS LibGXMiniMax
-        EXPORT greenXTargets
-        ARCHIVE DESTINATION lib
-        LIBRARY DESTINATION lib
-)
-
-# Install modules
-# Destination relative to ${CMAKE_INSTALL_PREFIX}, defined in top-level CMake
-install(DIRECTORY ${CMAKE_Fortran_MODULE_DIRECTORY}
-        DESTINATION ${CMAKE_INSTALL_Fortran_MODULES}/TimeFrequency)
 
 # Install `Build utility` program
 install(TARGETS GXTabulateGrids

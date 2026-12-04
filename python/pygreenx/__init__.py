@@ -1,3 +1,6 @@
-from pkg_resources import get_distribution
+from importlib.metadata import version, PackageNotFoundError
 
-__version__ = get_distribution('pygreenx').version
+try:
+    __version__ = version("pygreenx")
+except PackageNotFoundError:
+    __version__ = "unknown"
